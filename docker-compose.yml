@@ -1,0 +1,52 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DJANGO_SECRET_KEY: dev-secret-change-me
+      DJANGO_DEBUG: "1"
+      INPUT_DIR: /app/input
+      OUTPUT_DIR: /app/output
+      LLM_SERVICE_URL: http://llm_service:8001
+    volumes:
+      - ./входные данные:/app/input
+      - backend_output:/app/output
+    ports:
+      - "8000:8000"
+    depends_on:
+      - llm_service
+
+  llm_service:
+    build:
+      context: ./llm_service
+    environment:
+      INPUT_DIR: /app/input
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: phi3.5
+    volumes:
+      - ./входные данные:/app/input:ro
+    ports:
+      - "8001:8001"
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  backend_output:
+  ollama_data:
